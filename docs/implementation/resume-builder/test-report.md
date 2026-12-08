@@ -53,3 +53,8 @@ Both are false positives for personal data (the font foundry's address in its re
 | 11 | Fit-to-page preview, CPU 4× slower | Playwright + CDP | PASS | 625–784 ms including the 350 ms pause (≈ 275–435 ms of work, was 630–730) |
 
 Still not run: Firefox (local launch failure, runs in CI), history privacy check (no commits yet), real iPhone (at hand-over).
+
+## CI on GitHub (first push, 2026-12-09)
+First run failed in **End-to-end tests** (58 passed, 4 failed, 1 flaky):
+- Firefox (4 tests): `CSP: blocked a JavaScript eval ... (Missing 'unsafe-eval')`. Cause: Zod 4 probes `Function("")` to see if it may compile faster validators; Chromium and WebKit block it silently. Nothing broke (the PDF checks in those tests had passed), but the error is real. Fixed with `z.config({ jitless: true })`; the E2E helper now reports CSP violations in every browser, which reproduced it in Chromium locally before the fix.
+- WebKit keyboard reordering (flaky on the slower runner): the test now waits for each drag step to register instead of fixed pauses. A toast test also waits for the page to load before tapping. Both: 50/50 passes locally across Chromium, WebKit and iPhone.

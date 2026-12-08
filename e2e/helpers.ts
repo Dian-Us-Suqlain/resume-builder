@@ -7,6 +7,12 @@ export const STORAGE_KEY = "resume-builder:v1";
 /** Fails the test on any console error or uncaught exception (e.g. a CSP block). */
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
+  // Some browsers stay silent when the Content-Security-Policy blocks something; report it in all.
+  void page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP blocked ${e.blockedURI || "inline/eval"} (${e.violatedDirective})`),
+    );
+  });
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });

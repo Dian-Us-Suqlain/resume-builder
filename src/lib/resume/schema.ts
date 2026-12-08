@@ -7,6 +7,10 @@
  */
 import { z } from "zod";
 
+// Zod can compile faster validators with eval, which our Content-Security-Policy forbids;
+// its feature probe would show up as a blocked eval. The plain mode is plenty fast here.
+z.config({ jitless: true });
+
 export const SCHEMA_VERSION = 1;
 
 export const LIST_KEYS = [

@@ -132,11 +132,13 @@ test("reorder sections with the keyboard, and undo a delete", async ({ page, isM
   const before = (await savedResume(page)).meta.layout.order as string[];
   const handle = page.getByRole("button", { name: "Move Skills section", exact: true });
   await handle.focus();
-  // dnd-kit measures between key presses, so give it a moment each time.
-  for (const key of ["Space", "ArrowUp", "Space"]) {
-    await page.keyboard.press(key);
-    await page.waitForTimeout(250);
-  }
+  // Wait for dnd-kit's screen-reader announcement after each key, so slow machines keep up.
+  // Wait for each step to register, so slower machines keep up.
+  await page.keyboard.press("Space");
+  await expect(handle).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByText(/item skills was moved over droppable area (?!skills\b)\w+/)).toBeAttached();
+  await page.keyboard.press("Space");
   await expect
     .poll(async () => (await savedResume(page)).meta.layout.order.indexOf("skills"))
     .toBe(before.indexOf("skills") - 1);
@@ -151,7 +153,9 @@ test("reorder sections with the keyboard, and undo a delete", async ({ page, isM
 test("a toast's Undo disappears once something else changes", async ({ page }) => {
   await seed(page, juniorSample);
   await page.goto("/builder");
+  await expect(page.getByLabel("Full name")).toHaveValue("Alex Morgan");
   await page.getByRole("button", { name: "Delete Digital Volunteer at Northside Library" }).click();
+  await expect(page.getByTestId("entry-work")).toHaveCount(1);
   const toast = page.getByRole("status").filter({ hasText: "Deleted" });
   await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
   await page.getByLabel("Full name").fill("Alex Morgan-Smith");
